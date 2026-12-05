@@ -1,0 +1,143 @@
+<!doctype html>
+<html lang="ms">
+<head>
+<meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="theme-color" content="#14213d"><meta name="apple-mobile-web-app-capable" content="yes"><meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+<link rel="manifest" href="manifest.webmanifest"><title>JV Task</title>
+<style>
+:root{--navy:#14213d;--blue:#2563eb;--green:#15803d;--red:#b91c1c;--bg:#f3f5f9;--muted:#64748b}
+*{box-sizing:border-box}body{margin:0;background:var(--bg);font:15px -apple-system,BlinkMacSystemFont,"Segoe UI",sans-serif;color:#172033}
+header{background:var(--navy);color:white;padding:22px 18px 20px}header h1{margin:0;font-size:25px}header p{margin:5px 0 0;color:#cbd5e1;font-size:13px}
+main{max-width:850px;margin:auto;padding:16px 14px 40px}.cards{display:grid;grid-template-columns:repeat(3,1fr);gap:9px}.card{background:white;border-radius:14px;padding:13px;box-shadow:0 2px 9px #0f172a0b}.card small{color:var(--muted);display:block;font-size:12px}.amount{font-size:clamp(17px,4vw,23px);font-weight:750;margin-top:7px;overflow-wrap:anywhere}.positive{color:var(--green)}.negative{color:var(--red)}
+section{background:white;border-radius:14px;padding:15px;margin-top:14px;box-shadow:0 2px 9px #0f172a0b}h2{font-size:17px;margin:0 0 13px}.tabs{display:flex;gap:8px;margin:14px 0}.tabs button{flex:1}.btn{border:0;border-radius:10px;padding:12px 14px;background:var(--navy);color:white;font-weight:650;font-size:14px}.btn.secondary{background:#e8edf5;color:#1e293b}.btn.income{background:var(--green)}.btn.expense{background:var(--red)}
+label{display:block;font-size:13px;color:#475569;margin:10px 0 5px}input,select,textarea{width:100%;padding:12px;border:1px solid #cbd5e1;border-radius:9px;font:inherit;background:white;color:#172033}textarea{min-height:65px;resize:vertical}.grid2{display:grid;grid-template-columns:1fr 1fr;gap:10px}.form-actions{display:flex;gap:8px;margin-top:14px}.form-actions button{flex:1}
+.filters{display:grid;grid-template-columns:1fr 1fr;gap:8px}.entry{display:flex;justify-content:space-between;gap:12px;padding:12px 0;border-bottom:1px solid #edf0f4}.entry:last-child{border:0}.entry strong{display:block}.entry small{color:var(--muted);display:block;margin-top:4px}.entry-right{text-align:right;min-width:105px}.entry-right b{display:block}.entry-right button{border:0;background:none;color:var(--blue);padding:8px 4px 0 8px;font-size:12px}
+.empty{text-align:center;color:var(--muted);padding:22px 8px}.note{font-size:12px;color:var(--muted);line-height:1.5;margin-top:10px}.tools{display:flex;flex-wrap:wrap;gap:8px}.tools button{flex:1;min-width:120px}.hidden{display:none!important}
+@media(max-width:520px){.cards{gap:6px}.card{padding:10px}.card small{font-size:11px}.amount{font-size:16px}.grid2{grid-template-columns:1fr}.entry{font-size:14px}}
+</style></head>
+<body>
+<header><h1>JV Task</h1><p>Rekod bayaran diterima dan bayaran dibuat</p></header>
+<main>
+<div class="cards">
+ <div class="card"><small>Jumlah Income</small><div id="incomeTotal" class="amount positive">RM0.00</div></div>
+ <div class="card"><small>Jumlah Expenses</small><div id="expenseTotal" class="amount negative">RM0.00</div></div>
+ <div class="card"><small>Baki Bersih</small><div id="netTotal" class="amount">RM0.00</div></div>
+</div>
+<section>
+<h2>Ringkasan</h2>
+<div class="grid2">
+ <div><label for="period">Tempoh ringkasan</label><select id="period"><option value="month">Bulan ini</option><option value="year">Tahun ini</option><option value="all">Keseluruhan</option></select></div>
+ <div><label for="summaryDate">Rujukan tarikh</label><input id="summaryDate" type="date"></div>
+</div>
+<p class="note" id="summaryCaption">Income − Expenses = Baki bersih</p>
+</section>
+<div class="tabs"><button class="btn income" id="addIncome">+ Income</button><button class="btn expense" id="addExpense">+ Expenses</button></div>
+<section id="formSection" class="hidden">
+<h2 id="formTitle">Tambah rekod</h2>
+<form id="txForm">
+<input type="hidden" id="txId">
+<input type="hidden" id="txType">
+<label for="txDate">Tarikh bayaran</label><input id="txDate" type="date" required>
+<label for="txDesc">Keterangan bayaran</label><input id="txDesc" maxlength="100" placeholder="Contoh: Bayaran kerja / upah diterima" required>
+<div class="grid2">
+ <div><label for="txAmount">Jumlah (RM)</label><input id="txAmount" type="number" min="0.01" step="0.01" inputmode="decimal" placeholder="0.00" required></div>
+ <div><label for="txCategory">Kategori kerja</label><select id="txCategory"><option value="">Pilih kategori</option></select></div>
+</div>
+<label for="txParty">Klien / pihak terlibat</label><select id="txParty"><option value="">Pilih klien</option></select>
+<label for="txNote">Nota (pilihan)</label><textarea id="txNote" maxlength="300" placeholder="Catatan tambahan"></textarea>
+<div class="form-actions"><button type="button" class="btn secondary" id="cancelForm">Batal</button><button class="btn" type="submit">Simpan rekod</button></div>
+</form>
+</section>
+<section>
+<h2>Senarai Rekod</h2>
+<div class="filters">
+ <div><label for="filterType">Jenis</label><select id="filterType"><option value="all">Semua</option><option value="income">Income sahaja</option><option value="expense">Expenses sahaja</option></select></div>
+ <div><label for="filterMonth">Bulan</label><input id="filterMonth" type="month"></div>
+</div>
+<label for="search">Carian</label><input id="search" placeholder="Cari keterangan, kategori atau nama pihak">
+<div id="entries"></div>
+</section>
+<section>
+<h2>Urus Kategori & Klien</h2>
+<p class="note">Tambah sendiri kategori kerja dan nama klien. Senarai ini akan muncul sebagai pilihan semasa merekod bayaran.</p>
+<div class="grid2">
+ <div>
+  <label for="newCategory">Tambah kategori kerja</label><input id="newCategory" maxlength="50" placeholder="Contoh: Pemasangan">
+  <button class="btn secondary" id="addCategoryBtn" style="width:100%;margin-top:8px">+ Tambah kategori</button>
+  <div id="categoryList"></div>
+ </div>
+ <div>
+  <label for="newClient">Tambah klien</label><input id="newClient" maxlength="80" placeholder="Nama klien / syarikat">
+  <button class="btn secondary" id="addClientBtn" style="width:100%;margin-top:8px">+ Tambah klien</button>
+  <div id="clientList"></div>
+ </div>
+</div>
+</section>
+<section>
+<h2>Backup & Eksport</h2>
+<div class="tools">
+<button class="btn secondary" id="exportJson">Backup data</button>
+<button class="btn secondary" id="importBtn">Restore backup</button>
+<button class="btn secondary" id="exportCsv">Eksport CSV</button>
+<input type="file" id="importFile" accept="application/json,.json" class="hidden">
+</div>
+<p class="note">Data disimpan dalam browser/peranti ini sahaja. Buat backup secara berkala dan simpan fail backup di tempat yang selamat. Jika data browser dipadam atau peranti hilang, rekod mungkin tidak dapat dipulihkan tanpa backup.</p>
+</section>
+<p class="note">Nota: Baki bersih ialah perbezaan rekod tunai masuk dan keluar, bukan pengesahan untung/rugi perakaunan. Masukkan transaksi yang telah dibayar atau diterima sahaja.</p>
+</main>
+<script>
+const KEY='jvTask_transactions_v1', LIST_KEY='jvTask_lists_v1';
+let records=[], lists={categories:[],clients:[]};
+const $=id=>document.getElementById(id);
+const money=n=>new Intl.NumberFormat('ms-MY',{style:'currency',currency:'MYR'}).format(n||0);
+const today=()=>new Date().toISOString().slice(0,10);
+function load(){
+ try{records=JSON.parse(localStorage.getItem(KEY)||'[]');if(!Array.isArray(records))records=[]}catch(e){records=[]}
+ try{lists=JSON.parse(localStorage.getItem(LIST_KEY)||'{"categories":[],"clients":[]}');}catch(e){lists={categories:[],clients:[]}}
+ if(!Array.isArray(lists.categories))lists.categories=[];if(!Array.isArray(lists.clients))lists.clients=[];
+ // Preserve older free-text category/client values by adding them to the managed lists.
+ records.forEach(r=>{if(r.category&&!lists.categories.includes(r.category))lists.categories.push(r.category);if(r.party&&!lists.clients.includes(r.party))lists.clients.push(r.party)});
+ persistLists();
+}
+function persistLists(){localStorage.setItem(LIST_KEY,JSON.stringify(lists));}
+function save(){localStorage.setItem(KEY,JSON.stringify(records));persistLists();render()}
+function totals(list){let inc=0,exp=0;list.forEach(x=>x.type==='income'?inc+=Number(x.amount):exp+=Number(x.amount));return {inc,exp,net:inc-exp}}
+function render(){
+ refreshSelects();renderManagedLists();
+ const ref=$('summaryDate').value||today(), period=$('period').value;
+ const [y,m]=ref.split('-'); let chosen=records.filter(x=>period==='all'||(period==='year'?x.date.startsWith(y):x.date.startsWith(y+'-'+m)));
+ const t=totals(chosen);$('incomeTotal').textContent=money(t.inc);$('expenseTotal').textContent=money(t.exp);
+ $('netTotal').textContent=money(t.net);$('netTotal').className='amount '+(t.net>0?'positive':t.net<0?'negative':'');
+ $('summaryCaption').textContent=(period==='all'?'Keseluruhan':period==='year'?'Tahun '+y:new Date(ref+'T12:00:00').toLocaleDateString('ms-MY',{month:'long',year:'numeric'}))+' · Income − Expenses = '+money(t.net);
+ const typ=$('filterType').value, month=$('filterMonth').value, q=$('search').value.toLowerCase().trim();
+ let list=records.filter(x=>(typ==='all'||x.type===typ)&&(!month||x.date.startsWith(month))&&(!q||[x.desc,x.category,x.party,x.note].join(' ').toLowerCase().includes(q)));
+ list.sort((a,b)=>b.date.localeCompare(a.date)||b.createdAt-a.createdAt);
+ $('entries').innerHTML=list.length?list.map(x=>`<div class="entry"><div><strong>${esc(x.desc)}</strong><small>${x.date}${x.category?' · '+esc(x.category):''}${x.party?' · '+esc(x.party):''}</small>${x.note?`<small>${esc(x.note)}</small>`:''}</div><div class="entry-right"><b class="${x.type==='income'?'positive':'negative'}">${x.type==='income'?'+':'−'}${money(x.amount)}</b><button data-edit="${x.id}">Edit</button><button data-del="${x.id}">Padam</button></div></div>`).join(''):'<div class="empty">Belum ada rekod untuk tapisan ini.</div>';
+}
+function esc(s){return String(s||'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]))}
+function ensureOption(id,value){if(!value)return;let el=$(id);if(![...el.options].some(o=>o.value===value)){let op=document.createElement('option');op.value=value;op.textContent=value;el.appendChild(op)}}
+function refreshSelects(){
+ const fill=(id,items,placeholder)=>{let el=$(id),old=el.value;el.innerHTML='<option value="">'+placeholder+'</option>'+items.map(v=>'<option value="'+esc(v).replace(/"/g,'&quot;')+'">'+esc(v)+'</option>').join('');if(old&&items.includes(old))el.value=old};
+ fill('txCategory',lists.categories,'Pilih kategori');fill('txParty',lists.clients,'Pilih klien');
+}
+function renderManagedLists(){
+ const make=(items,type)=>items.length?items.map((v,i)=>'<div class="entry"><div>'+esc(v)+'</div><div class="entry-right"><button data-list-del="'+type+'" data-index="'+i+'">Padam</button></div></div>').join(''):'<div class="empty">Belum ada senarai.</div>';
+ $('categoryList').innerHTML=make(lists.categories,'categories');$('clientList').innerHTML=make(lists.clients,'clients');
+}
+function addToList(type,inputId){let v=$(inputId).value.trim();if(!v)return alert('Masukkan nama terlebih dahulu.');if(lists[type].some(x=>x.toLowerCase()===v.toLowerCase()))return alert('Nama ini sudah ada dalam senarai.');lists[type].push(v);$(inputId).value='';persistLists();render();}
+$('addCategoryBtn').onclick=()=>addToList('categories','newCategory');$('addClientBtn').onclick=()=>addToList('clients','newClient');
+$('categoryList').onclick=$('clientList').onclick=e=>{let type=e.target.dataset.listDel,index=Number(e.target.dataset.index);if(type&&confirm('Padam nama ini daripada senarai pilihan? Rekod transaksi lama tidak akan dipadam.')){lists[type].splice(index,1);persistLists();render()}};
+function openForm(type,item=null){refreshSelects();$('formSection').classList.remove('hidden');$('formTitle').textContent=item?'Edit rekod':type==='income'?'Tambah Income':'Tambah Expenses';$('txId').value=item?.id||'';$('txType').value=item?.type||type;$('txDate').value=item?.date||today();$('txDesc').value=item?.desc||'';$('txAmount').value=item?.amount||'';ensureOption('txCategory',item?.category||'');ensureOption('txParty',item?.party||'');$('txCategory').value=item?.category||'';$('txParty').value=item?.party||'';$('txNote').value=item?.note||'';$('formSection').scrollIntoView({behavior:'smooth',block:'start'})}
+function closeForm(){$('formSection').classList.add('hidden');$('txForm').reset()}
+$('addIncome').onclick=()=>openForm('income');$('addExpense').onclick=()=>openForm('expense');$('cancelForm').onclick=closeForm;
+$('txForm').onsubmit=e=>{e.preventDefault();let id=$('txId').value;let item={id:id||String(Date.now())+'-'+Math.random().toString(36).slice(2,7),type:$('txType').value,date:$('txDate').value,desc:$('txDesc').value.trim(),amount:Number($('txAmount').value),category:$('txCategory').value.trim(),party:$('txParty').value.trim(),note:$('txNote').value.trim(),createdAt:Date.now()};if(!item.desc||!item.date||!(item.amount>0))return alert('Sila semak keterangan, tarikh dan jumlah.');if(id){let i=records.findIndex(x=>x.id===id);if(i>=0)item.createdAt=records[i].createdAt,records[i]=item}else records.push(item);save();closeForm()};
+$('entries').onclick=e=>{let edit=e.target.dataset.edit,del=e.target.dataset.del;if(edit){let x=records.find(r=>r.id===edit);if(x)openForm(x.type,x)}if(del){if(confirm('Padam rekod ini? Tindakan ini tidak boleh dibatalkan.')){records=records.filter(r=>r.id!==del);save()}}};
+['period','summaryDate','filterType','filterMonth','search'].forEach(id=>$(id).addEventListener('input',render));
+$('exportJson').onclick=()=>download('JV_Task_Backup_'+today()+'.json',JSON.stringify({app:'JV Task',version:2,exportedAt:new Date().toISOString(),records,lists},null,2),'application/json');
+$('importBtn').onclick=()=>$('importFile').click();
+$('importFile').onchange=async e=>{let f=e.target.files[0];if(!f)return;try{let d=JSON.parse(await f.text());let arr=Array.isArray(d)?d:d.records;if(!Array.isArray(arr)||!confirm('Restore akan menggantikan semua rekod semasa. Teruskan?'))return;records=arr.filter(x=>x&&['income','expense'].includes(x.type)&&x.date&&Number(x.amount)>0).map(x=>({...x,id:String(x.id||Date.now()+Math.random())}));if(d.lists&&Array.isArray(d.lists.categories)&&Array.isArray(d.lists.clients)){lists={categories:d.lists.categories,clients:d.lists.clients}}else{lists={categories:[],clients:[]};records.forEach(x=>{if(x.category&&!lists.categories.includes(x.category))lists.categories.push(x.category);if(x.party&&!lists.clients.includes(x.party))lists.clients.push(x.party)})}save();alert('Backup berjaya dipulihkan.')}catch(err){alert('Fail backup tidak sah.')}e.target.value=''};
+$('exportCsv').onclick=()=>{let rows=[['Tarikh','Jenis','Keterangan','Kategori kerja','Klien','Jumlah RM','Nota'],...records.map(x=>[x.date,x.type==='income'?'Income':'Expenses',x.desc,x.category,x.party,x.amount,x.note])];let csv=rows.map(r=>r.map(v=>'"'+String(v??'').replace(/"/g,'""')+'"').join(',')).join('\r\n');download('JV_Task_Rekod_'+today()+'.csv','\ufeff'+csv,'text/csv;charset=utf-8')};
+function download(name,data,type){let a=document.createElement('a'),u=URL.createObjectURL(new Blob([data],{type}));a.href=u;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(u),1000)}
+$('summaryDate').value=today();load();render();
+if('serviceWorker'in navigator)window.addEventListener('load',()=>navigator.serviceWorker.register('./sw.js').catch(()=>{}));
+</script></body></html>
